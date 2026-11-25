@@ -6,7 +6,7 @@ const val MAX_OPENING_STRIKE_JITTER_MS = 1_000L
 const val OPENING_BELLS = 3
 private const val MINUTE_MS = 60_000L
 
-enum class Phase { Settle, OpeningBells, Zazen, ClosingBell }
+enum class Phase { Settle, Zazen, ClosingBell }
 
 enum class BellStrike(val vibrationScale: Float) {
     OpeningFirst(0.75f),
@@ -43,14 +43,14 @@ class SessionPlan(
     val startIndex: Int,
     val zazenMinutes: Int,
 ) {
-    val openingBellsIndex: Int = segments.indexOfFirst { it.phase == Phase.OpeningBells }
+    val openingBellsIndex: Int = segments.indexOfFirst { it.phase == Phase.Zazen }
 
     fun bellStrikeAt(index: Int): BellStrike? {
         val segment = segments[index]
         if (!segment.strike) return null
         return when (segment.phase) {
-            Phase.OpeningBells -> when (
-                segments.take(index + 1).count { it.phase == Phase.OpeningBells && it.strike }
+            Phase.Zazen -> when (
+                segments.take(index + 1).count { it.phase == Phase.Zazen && it.strike }
             ) {
                 1 -> BellStrike.OpeningFirst
                 2 -> BellStrike.OpeningSecond
@@ -104,13 +104,28 @@ fun buildSessionPlan(
 
     fun minutes(phase: Phase, count: Int) = List(count) { Segment(phase, Clip.Silence(MINUTE_MS)) }
 
-    val segments = buildList {
-        addAll(minutes(Phase.Settle, settleMinutes))
+    // The opening bells open zazen, so they are the first segments of the zazen
+    // phase and the countdown begins at the first strike.
+    val openingBells = buildList {
         repeat(OPENING_BELLS) { strike ->
             val spacing = openingStrikeSpacingsMs.getOrElse(strike) { BELL_SPACING_MS }
-            addAll(bellSlot(Phase.OpeningBells, spacing, trailingSilence = true))
+            addAll(bellSlot(Phase.Zazen, spacing, trailingSilence = true))
         }
-        addAll(minutes(Phase.Zazen, zazenMinutes))
+    }
+    val openingBellsMs = openingBells.sumOf { it.clip.durationMs }
+    val remainingZazenMs = zazenMinutes * MINUTE_MS - openingBellsMs
+    require(remainingZazenMs > 0L) { "Zazen must be longer than its opening bells" }
+
+    fun silence(totalMs: Long): List<Segment> = buildList {
+        repeat((totalMs / MINUTE_MS).toInt()) { add(Segment(Phase.Zazen, Clip.Silence(MINUTE_MS))) }
+        val remainder = totalMs % MINUTE_MS
+        if (remainder > 0L) add(Segment(Phase.Zazen, Clip.Silence(remainder)))
+    }
+
+    val segments = buildList {
+        addAll(minutes(Phase.Settle, settleMinutes))
+        addAll(openingBells)
+        addAll(silence(remainingZazenMs))
         addAll(bellSlot(Phase.ClosingBell, BELL_SPACING_MS, trailingSilence = false))
     }
     val plan = SessionPlan(segments, startIndex = 0, zazenMinutes = zazenMinutes)

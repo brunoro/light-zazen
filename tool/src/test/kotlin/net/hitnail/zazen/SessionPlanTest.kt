@@ -19,13 +19,13 @@ class SessionPlanTest {
         assertEquals(
             listOf(
                 Segment(Phase.Settle, Clip.Silence(60_000L)),
-                Segment(Phase.OpeningBells, Clip.Bell(2_500L), strike = true),
-                Segment(Phase.OpeningBells, Clip.Silence(2_500L)),
-                Segment(Phase.OpeningBells, Clip.Bell(2_500L), strike = true),
-                Segment(Phase.OpeningBells, Clip.Silence(2_500L)),
-                Segment(Phase.OpeningBells, Clip.Bell(2_500L), strike = true),
-                Segment(Phase.OpeningBells, Clip.Silence(2_500L)),
-                Segment(Phase.Zazen, Clip.Silence(60_000L)),
+                Segment(Phase.Zazen, Clip.Bell(2_500L), strike = true),
+                Segment(Phase.Zazen, Clip.Silence(2_500L)),
+                Segment(Phase.Zazen, Clip.Bell(2_500L), strike = true),
+                Segment(Phase.Zazen, Clip.Silence(2_500L)),
+                Segment(Phase.Zazen, Clip.Bell(2_500L), strike = true),
+                Segment(Phase.Zazen, Clip.Silence(2_500L)),
+                Segment(Phase.Zazen, Clip.Silence(45_000L)),
                 Segment(Phase.ClosingBell, Clip.Bell(2_500L), strike = true),
             ),
             segments,
@@ -37,7 +37,7 @@ class SessionPlanTest {
         val segments = plan(bellMs = 3_100L).segments
         val strikeStarts = segments.runningFold(0L) { start, segment -> start + segment.clip.durationMs }
             .zip(segments)
-            .filter { (_, segment) -> segment.phase == Phase.OpeningBells && segment.strike }
+            .filter { (_, segment) -> segment.phase == Phase.Zazen && segment.strike }
             .map { (start, _) -> start }
 
         assertEquals(listOf(BELL_SPACING_MS, BELL_SPACING_MS), strikeStarts.zipWithNext { a, b -> b - a })
@@ -45,9 +45,9 @@ class SessionPlanTest {
 
     @Test
     fun fiveSecondBellNeedsNoPadding() {
-        val opening = plan(bellMs = BELL_SPACING_MS).segments.filter { it.phase == Phase.OpeningBells }
+        val strikes = plan(bellMs = BELL_SPACING_MS).segments.filter { it.phase == Phase.Zazen && it.strike }
 
-        assertEquals(List(OPENING_BELLS) { Segment(Phase.OpeningBells, Clip.Bell(5_000L), strike = true) }, opening)
+        assertEquals(List(OPENING_BELLS) { Segment(Phase.Zazen, Clip.Bell(5_000L), strike = true) }, strikes)
     }
 
     @Test
@@ -57,10 +57,10 @@ class SessionPlanTest {
         assertEquals(
             listOf(
                 Segment(Phase.Settle, Clip.Silence(60_000L)),
-                Segment(Phase.OpeningBells, Clip.Silence(5_000L), strike = true),
-                Segment(Phase.OpeningBells, Clip.Silence(5_000L), strike = true),
-                Segment(Phase.OpeningBells, Clip.Silence(5_000L), strike = true),
-                Segment(Phase.Zazen, Clip.Silence(60_000L)),
+                Segment(Phase.Zazen, Clip.Silence(5_000L), strike = true),
+                Segment(Phase.Zazen, Clip.Silence(5_000L), strike = true),
+                Segment(Phase.Zazen, Clip.Silence(5_000L), strike = true),
+                Segment(Phase.Zazen, Clip.Silence(45_000L)),
                 Segment(Phase.ClosingBell, Clip.Silence(5_000L), strike = true),
             ),
             segments,
@@ -83,8 +83,16 @@ class SessionPlanTest {
         assertEquals(Progress(Phase.Settle, 120_000L, 0), plan.progressAt(0, 0L))
         assertEquals(Progress(Phase.Settle, 18_000L, 0), plan.progressAt(1, 42_000L))
         val zazenStart = plan.segments.indexOfFirst { it.phase == Phase.Zazen }
-        assertEquals(Progress(Phase.Zazen, 2_400_000L, 0), plan.progressAt(zazenStart, 0L))
-        assertEquals(Progress(Phase.Zazen, 59_000L, 0), plan.progressAt(zazenStart + 39, 1_000L))
+        assertEquals(Progress(Phase.Zazen, 2_400_000L, 1), plan.progressAt(zazenStart, 0L))
+        val zazenEnd = plan.segments.indexOfLast { it.phase == Phase.Zazen }
+        assertEquals(Progress(Phase.Zazen, 44_000L, 3), plan.progressAt(zazenEnd, 1_000L))
+    }
+
+    @Test
+    fun zazenPhaseSpansExactlyZazenMinutes() {
+        val plan = plan(settle = 2, zazen = 40)
+
+        assertEquals(2_400_000L, plan.segments.filter { it.phase == Phase.Zazen }.sumOf { it.clip.durationMs })
     }
 
     @Test

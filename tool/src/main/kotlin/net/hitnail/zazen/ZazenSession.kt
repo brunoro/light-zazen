@@ -175,7 +175,7 @@ private fun Segment.toAudioItem(filesDir: File, strike: BellStrike?): LightAudio
     val metadata = LightMediaMetadata(
         title = when (phase) {
             Phase.Settle -> "Settle"
-            Phase.OpeningBells, Phase.ClosingBell -> "Bell"
+            Phase.ClosingBell -> "Bell"
             Phase.Zazen -> "Zazen"
         },
         artist = "Zazen",

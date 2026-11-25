@@ -64,9 +64,8 @@ class SessionScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<Uni
         val zazenClock = formatClock(state.zazenMinutes * 60_000L)
         val (label, clock) = when (progress.phase) {
             Phase.Settle -> "settle" to formatClock(progress.remainingMs)
-            Phase.OpeningBells -> "bell ${progress.bell}/$OPENING_BELLS" to zazenClock
             Phase.Zazen -> "zazen" to formatClock(progress.remainingMs)
-            Phase.ClosingBell -> "bell" to formatClock(0L)
+            Phase.ClosingBell -> "zazen" to formatClock(0L)
         }
         CenteredText(label, LightTextVariant.Copy)
         CenteredText(clock, LightTextVariant.Title, monospace = true)
