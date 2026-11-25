@@ -97,7 +97,7 @@ class HomeScreen(private val sealedActivity: SealedLightActivity) :
                             if (settings.settleMode != SettleMode.Custom) {
                                 viewModel.update { it.copy(settleMode = SettleMode.Custom) }
                             }
-                            editMinutes("Settle minutes", settings.settleCustomMinutes) { minutes ->
+                            editMinutes("Settle time", settings.settleCustomMinutes) { minutes ->
                                 viewModel.update { it.copy(settleCustomMinutes = minutes) }
                             }
                         }
