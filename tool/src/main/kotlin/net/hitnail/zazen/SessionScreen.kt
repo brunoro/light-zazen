@@ -70,7 +70,7 @@ class SessionScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<Uni
         CenteredText(label, LightTextVariant.Copy)
         CenteredText(clock, LightTextVariant.Title, monospace = true)
         if (progress.phase == Phase.Settle) {
-            CenteredText("then $zazenClock", LightTextVariant.Detail, lighten = true)
+            CenteredText("then $zazenClock zazen", LightTextVariant.Detail, lighten = true)
         }
         Spacer(Modifier.padding(top = 3f.gridUnitsAsDp()))
         if (progress.phase == Phase.Settle) {
