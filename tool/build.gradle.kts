@@ -13,6 +13,103 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.TaskAction
+import java.io.File
+
+// === Build-time bell durations ===
+
+private val LAYER1_BITRATES_KBPS = intArrayOf(0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448)
+private val LAYER2_BITRATES_KBPS = intArrayOf(0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384)
+private val LAYER3_BITRATES_KBPS = intArrayOf(0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320)
+private val SAMPLE_RATES_MPEG1 = intArrayOf(44_100, 48_000, 32_000)
+private val SAMPLE_RATES_MPEG2 = intArrayOf(22_050, 24_000, 16_000)
+private val SAMPLE_RATES_MPEG25 = intArrayOf(11_025, 12_000, 8_000)
+
+/** Duration of an MP3 file in milliseconds, by walking its frame headers. */
+private fun mp3DurationMs(file: File): Long {
+    val bytes = file.readBytes()
+    var offset = skipId3v2(bytes)
+    var totalFrames = 0L
+    var samplesPerFrame = 0
+    var sampleRate = 0
+    while (offset + 4 <= bytes.size) {
+        if ((bytes[offset].toInt() and 0xFF) != 0xFF) {
+            offset++
+            continue
+        }
+        val b1 = bytes[offset + 1].toInt() and 0xFF
+        if ((b1 and 0xE0) != 0xE0) {
+            offset++
+            continue
+        }
+        val version = when ((b1 shr 3) and 0x03) {
+            3 -> 1
+            2 -> 2
+            0 -> 25
+            else -> -1
+        }
+        val layer = when ((b1 shr 1) and 0x03) {
+            3 -> 1
+            2 -> 2
+            1 -> 3
+            else -> -1
+        }
+        if (version < 0 || layer < 0) {
+            offset++
+            continue
+        }
+        val b2 = bytes[offset + 2].toInt() and 0xFF
+        val bitrateIndex = (b2 shr 4) and 0x0F
+        val sampleRateIndex = (b2 shr 2) and 0x03
+        val padding = (b2 shr 1) and 0x01
+        val bitrates = when (layer) {
+            1 -> LAYER1_BITRATES_KBPS
+            2 -> LAYER2_BITRATES_KBPS
+            else -> LAYER3_BITRATES_KBPS
+        }
+        val sampleRates = when (version) {
+            1 -> SAMPLE_RATES_MPEG1
+            2 -> SAMPLE_RATES_MPEG2
+            else -> SAMPLE_RATES_MPEG25
+        }
+        val bitrateBps = bitrates.getOrElse(bitrateIndex) { -1 } * 1000
+        val sr = sampleRates.getOrElse(sampleRateIndex) { -1 }
+        if (bitrateBps < 0 || sr < 0) {
+            offset++
+            continue
+        }
+        val spf = when (layer) {
+            1 -> 384
+            2 -> 1152
+            else -> if (version == 1) 1152 else 576
+        }
+        val frameSize = when (layer) {
+            1 -> (12 * bitrateBps / sr + padding) * 4
+            else -> (if (version == 1) 144 else 72) * bitrateBps / sr + padding
+        }
+        if (frameSize <= 0) {
+            offset++
+            continue
+        }
+        samplesPerFrame = spf
+        sampleRate = sr
+        totalFrames++
+        offset += frameSize
+    }
+    if (totalFrames == 0L || sampleRate == 0 || samplesPerFrame == 0) return 0L
+    return totalFrames * samplesPerFrame * 1000L / sampleRate
+}
+
+/** Byte offset of the first audio frame, skipping a leading ID3v2 tag if present. */
+private fun skipId3v2(bytes: ByteArray): Int {
+    if (bytes.size < 10 || bytes[0] != 'I'.code.toByte() || bytes[1] != 'D'.code.toByte() || bytes[2] != '3'.code.toByte()) {
+        return 0
+    }
+    val size = ((bytes[6].toInt() and 0x7F) shl 21) or
+        ((bytes[7].toInt() and 0x7F) shl 14) or
+        ((bytes[8].toInt() and 0x7F) shl 7) or
+        (bytes[9].toInt() and 0x7F)
+    return 10 + size
+}
 
 plugins {
     alias(libs.plugins.android.application)
@@ -42,6 +139,16 @@ android {
         targetSdk = rootProject.ext["targetSdk"] as Int
 
         manifestPlaceholders["sdkVersion"] = property("sdkVersion") as String
+
+        // Bell durations are derived from the MP3 assets at build time rather
+        // than hardcoded, so swapping a recording updates the timing automatically.
+        file("src/main/assets/audio")
+            .listFiles { f -> f.isFile && f.extension == "mp3" }
+            ?.sortedBy { it.name }
+            ?.forEach { f ->
+                val name = f.nameWithoutExtension.replace('-', '_').uppercase()
+                buildConfigField("long", "${name}_MS", "${mp3DurationMs(f)}L")
+            }
     }
 
     buildTypes {
@@ -64,6 +171,10 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.toVersion(rootProject.ext["jvmTarget"] as String)
         targetCompatibility = JavaVersion.toVersion(rootProject.ext["jvmTarget"] as String)
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 }
 

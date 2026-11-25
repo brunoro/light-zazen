@@ -23,15 +23,7 @@ internal val BELL_KEYFRAMES: List<Pair<Long, Int>> = listOf(
 )
 
 /** [BELL_KEYFRAMES] linearly interpolated into [STEP_MS] segments. */
-val bellWaveform: LightVibrationWaveform by lazy { bellWaveform(BellStrike.OpeningSecond) }
-
-private val bellWaveforms: Map<BellStrike, LightVibrationWaveform> by lazy {
-    BellStrike.entries.associateWith { strike ->
-        createBellWaveform(strike.vibrationScale)
-    }
-}
-
-internal fun bellWaveform(strike: BellStrike): LightVibrationWaveform = bellWaveforms.getValue(strike)
+val bellWaveform: LightVibrationWaveform by lazy { createBellWaveform(1f) }
 
 private fun createBellWaveform(amplitudeScale: Float): LightVibrationWaveform {
     val endMs = BELL_KEYFRAMES.last().first

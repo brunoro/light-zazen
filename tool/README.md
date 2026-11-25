@@ -4,15 +4,15 @@ A zazen timer for the Light Phone III.
 
 1. Press START.
 2. Settle timer runs (skip, 2 min or custom).
-3. Three opening bells, about 5s apart (each gap varies from 4–6s), with a medium, full, then soft strike.
+3. A start bell (the Big Bell or Sodo Bell, at random) marks the start of zazen.
 4. Zazen timer runs (20 min, 40 min or custom).
-5. One full bell.
+5. The Medium Bell marks the end.
 
 Bells can be replaced by, or combined with, vibration. Everything keeps working while the phone is locked: the whole session plays as one detached audio queue (silence and bells), so playback keeps time.
 
 ## Bell
 
-`src/main/assets/audio/bell.wav` must be a PCM WAV no longer than 5 seconds. The medium and soft opening strikes are gain-scaled copies of this source.
+The start bell is `big-bell.mp3` or `sodo-bell.mp3` (chosen at random), and the end bell is `medium-bell.mp3`. Their durations are read from the MP3 files at build time (`tool/build.gradle.kts`); sources are credited in [`src/main/assets/audio/CREDITS.md`](src/main/assets/audio/CREDITS.md).
 
 ## Vibration
 

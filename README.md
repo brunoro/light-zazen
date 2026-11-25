@@ -7,8 +7,8 @@ A zazen timer for the Light Phone III, built with the [Light SDK](https://github
 1. Choose a settle period: skip, 2 minutes, or custom.
 2. Choose a zazen duration: 20 minutes, 40 minutes, or custom.
 3. Choose sound, vibration, or both, then press START.
-4. After settling, three opening strikes mark the start of zazen. Each interval varies independently from 4–6 seconds; strikes progress from medium to full to soft.
-5. One full strike marks the end of zazen.
+4. After settling, a start bell — the Big Bell or Sodo Bell, chosen at random — marks the start of zazen, and the countdown begins at it.
+5. The Medium Bell marks the end of zazen.
 
 Custom durations display a `custom:` label above the value. Sessions continue while the phone is locked.
 

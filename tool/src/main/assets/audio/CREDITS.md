@@ -1,19 +1,20 @@
 # Audio credits
 
-## bell.wav
+- Source: Angel City Zen Center — https://www.aczc.org/tones
+- Recorded live at Toshoji Monastery in Yakage, Japan.
 
-- Source: https://freesound.org/people/BOSS%20MUSIC/sounds/121800/
-- License: CC0 1.0 (public domain)
-- Used at full gain for the second opening strike and closing strike.
+## big-bell.mp3
 
-## bell-medium.wav
+Played once at the start of a session.
 
-- Derived from `bell.wav` at 75% gain for the first opening strike.
-- License: CC0 1.0 (public domain), inherited from the source.
+## sodo-bell.mp3
 
-## bell-soft.wav
+Played once at the start of a session.
 
-- Derived from `bell.wav` at 50% gain for the third opening strike.
-- License: CC0 1.0 (public domain), inherited from the source.
+## medium-bell.mp3
 
-All bell WAVs must remain PCM and no longer than 5 seconds. Opening strikes have independently randomized 4–6 second intervals.
+Played once at the end of a session.
+
+The start bell is chosen at random between `big-bell.mp3` and `sodo-bell.mp3`;
+the end bell is always `medium-bell.mp3`. Bell durations are derived from the
+MP3 files at build time (see `tool/build.gradle.kts`).

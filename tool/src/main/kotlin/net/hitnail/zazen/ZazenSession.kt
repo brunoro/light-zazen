@@ -30,9 +30,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val TAG = "ZazenSession"
-private const val BELL_ASSET = "audio/bell.wav"
-private const val MEDIUM_BELL_ASSET = "audio/bell-medium.wav"
-private const val SOFT_BELL_ASSET = "audio/bell-soft.wav"
+private const val BIG_BELL_ASSET = "audio/big-bell.mp3"
+private const val SODO_BELL_ASSET = "audio/sodo-bell.mp3"
+private const val MEDIUM_BELL_ASSET = "audio/medium-bell.mp3"
 private const val END_TOLERANCE_MS = 300L
 
 sealed interface SessionState {
@@ -64,15 +64,18 @@ object ZazenSession {
 
     fun start(sealedActivity: SealedLightActivity, context: SealedLightContext, settings: ZazenSettings) {
         if (_state.value != SessionState.Idle) return
+        val startBell = if (Random.nextBoolean()) {
+            Bell(BIG_BELL_ASSET, BuildConfig.BIG_BELL_MS)
+        } else {
+            Bell(SODO_BELL_ASSET, BuildConfig.SODO_BELL_MS)
+        }
         val plan = buildSessionPlan(
             settleMinutes = settings.settleMinutes,
             zazenMinutes = settings.zazenMinutes,
             skipSettle = settings.skipSettle,
             alert = settings.alert,
-            bellDurationMs = wavDurationMs(context.readAsset(BELL_ASSET)),
-            openingStrikeSpacingsMs = List(OPENING_BELLS - 1) {
-                BELL_SPACING_MS + Random.nextLong(-MAX_OPENING_STRIKE_JITTER_MS, MAX_OPENING_STRIKE_JITTER_MS + 1L)
-            },
+            startBell = startBell,
+            endBell = Bell(MEDIUM_BELL_ASSET, BuildConfig.MEDIUM_BELL_MS),
         )
         val session = Session(
             plan = plan,
@@ -88,7 +91,7 @@ object ZazenSession {
         val session = current ?: return
         val running = _state.value as? SessionState.Running ?: return
         if (running.progress.phase != Phase.Settle || session.items.isEmpty()) return
-        session.player.setMediaQueue(session.items, session.plan.openingBellsIndex)
+        session.player.setMediaQueue(session.items, session.plan.zazenIndex)
         session.player.play()
     }
 
@@ -103,9 +106,7 @@ object ZazenSession {
         val plan = session.plan
         val player = session.player
         session.items = withContext(Dispatchers.IO) {
-            plan.segments.mapIndexed { index, segment ->
-                segment.toAudioItem(filesDir, plan.bellStrikeAt(index))
-            }
+            plan.segments.map { segment -> segment.toAudioItem(filesDir) }
         }
         if (!player.awaitReady()) {
             Log.e(TAG, "Player released before it was ready")
@@ -121,8 +122,8 @@ object ZazenSession {
                     .filter { it in plan.segments.indices }
                     .distinctUntilChanged()
                     .collect { index ->
-                        plan.bellStrikeAt(index)?.let { strike ->
-                            session.vibrator?.vibrate(bellWaveform(strike), LightVibrationUsage.Alarm)
+                        if (plan.segments[index].strike) {
+                            session.vibrator?.vibrate(bellWaveform, LightVibrationUsage.Alarm)
                         }
                     }
             }
@@ -165,13 +166,13 @@ object ZazenSession {
         session.player.stop()
         session.player.setMediaQueue(emptyList())
         session.player.release()
-        // A finished session lets the closing bell's vibration ring out.
+        // A finished session lets the end bell's vibration ring out.
         if (next == SessionState.Idle) session.vibrator?.cancel()
         session.job?.cancel()
     }
 }
 
-private fun Segment.toAudioItem(filesDir: File, strike: BellStrike?): LightAudioItem {
+private fun Segment.toAudioItem(filesDir: File): LightAudioItem {
     val metadata = LightMediaMetadata(
         title = when (phase) {
             Phase.Settle -> "Settle"
@@ -182,13 +183,7 @@ private fun Segment.toAudioItem(filesDir: File, strike: BellStrike?): LightAudio
         durationMs = clip.durationMs,
     )
     val source = when (clip) {
-        is Clip.Bell -> LightAudioSource.AssetSource(
-            when (strike) {
-                BellStrike.OpeningFirst -> MEDIUM_BELL_ASSET
-                BellStrike.OpeningThird -> SOFT_BELL_ASSET
-                else -> BELL_ASSET
-            },
-        )
+        is Clip.Bell -> LightAudioSource.AssetSource(clip.assetPath)
         is Clip.Silence -> LightAudioSource.FileSource(silenceFile(filesDir, clip.durationMs))
     }
     return LightAudioItem(source, metadata)

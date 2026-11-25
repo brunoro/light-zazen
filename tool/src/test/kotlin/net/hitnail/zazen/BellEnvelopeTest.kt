@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 class BellEnvelopeTest {
     @Test
     fun waveformSpansFiveSeconds() {
-        assertEquals(BELL_SPACING_MS, bellWaveform.duration.inWholeMilliseconds)
+        assertEquals(5_000L, bellWaveform.duration.inWholeMilliseconds)
     }
 
     @Test
