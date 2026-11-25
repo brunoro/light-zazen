@@ -95,7 +95,7 @@ class MinutesInputScreen(
                         align = TextAlign.Center,
                         lighten = true,
                     )
-                    Spacer(Modifier.padding(top = 1f.gridUnitsAsDp()))
+                    Spacer(Modifier.padding(top = 2f.gridUnitsAsDp()))
                     Numpad(onDigit = ::append, onErase = ::erase)
                 }
                 LightText(
