@@ -97,7 +97,7 @@ internal class LightAudioService : MediaSessionService() {
 
     /** A fresh session takes the connecting handle's usage; a live one keeps its own. */
     private fun adoptUsage(usage: LightAudioUsage) {
-        player.setAudioAttributes(usage.toMedia3AudioAttributes(), true)
+        player.setAudioAttributes(usage.toMedia3AudioAttributes(), usage.supportsAutomaticAudioFocus())
         detachedSessionState.adoptUsage(usage)
     }
 

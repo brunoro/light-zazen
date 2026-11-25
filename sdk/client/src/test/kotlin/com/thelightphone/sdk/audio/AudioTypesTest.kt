@@ -4,7 +4,9 @@ import android.media.AudioAttributes
 import android.media.MediaRecorder
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 class AudioTypesTest {
     @Test
@@ -45,6 +47,14 @@ class AudioTypesTest {
 
         assertEquals(specs.size, specs.toSet().size)
         assertNotEquals(LightAudioUsage.Music.toAudioAttributeSpec(), LightAudioUsage.Speech.toAudioAttributeSpec())
+    }
+
+    @Test
+    fun automaticAudioFocusIsLimitedToMediaUsages() {
+        assertTrue(LightAudioUsage.Music.supportsAutomaticAudioFocus())
+        assertTrue(LightAudioUsage.Speech.supportsAutomaticAudioFocus())
+        assertFalse(LightAudioUsage.Alarm.supportsAutomaticAudioFocus())
+        assertFalse(LightAudioUsage.VoiceCall.supportsAutomaticAudioFocus())
     }
 
     @Test

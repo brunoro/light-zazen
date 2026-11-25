@@ -130,6 +130,18 @@ internal fun LightAudioUsage.toMedia3AudioAttributes(): Media3AudioAttributes {
 }
 
 /**
+ * Whether media3's automatic audio-focus handling is available for [this]
+ * usage. Media3 only permits automatic focus for `USAGE_MEDIA`/`USAGE_GAME`;
+ * for alarm and voice usages the platform manages focus itself, so requesting
+ * automatic handling throws. [LightAudioUsage.Music] and [LightAudioUsage.Speech]
+ * both map to `USAGE_MEDIA`.
+ */
+internal fun LightAudioUsage.supportsAutomaticAudioFocus(): Boolean = when (this) {
+    LightAudioUsage.Music, LightAudioUsage.Speech -> true
+    LightAudioUsage.Alarm, LightAudioUsage.VoiceCall -> false
+}
+
+/**
  * Recorder input and encoded-output configuration.
  *
  * @property source microphone processing mode

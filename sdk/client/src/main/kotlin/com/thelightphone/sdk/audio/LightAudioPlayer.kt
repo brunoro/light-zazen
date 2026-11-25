@@ -76,7 +76,7 @@ class LightAudioPlayer internal constructor(
         when (playback) {
             LightAudioPlayback.Attached -> connectPlayer(
                 ExoPlayer.Builder(context).build().apply {
-                    setAudioAttributes(usage.toMedia3AudioAttributes(), true)
+                    setAudioAttributes(usage.toMedia3AudioAttributes(), usage.supportsAutomaticAudioFocus())
                 },
             )
             LightAudioPlayback.Detached -> connectDetachedPlayer(context, usage)
