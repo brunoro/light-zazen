@@ -33,9 +33,10 @@ import com.thelightphone.sdk.ui.LightTopBarCenter
 import com.thelightphone.sdk.ui.gridUnitsAsDp
 import com.thelightphone.sdk.ui.lightClickable
 
+// The numpad's digit cap bounds the maximum duration (3 digits → 999 minutes).
 private const val MAX_DIGITS = 3
 
-/** Returns minutes in [MIN_MINUTES]..[MAX_MINUTES]; invalid input keeps the editor open. */
+/** Returns minutes of at least [MIN_MINUTES]; invalid input keeps the editor open. */
 class MinutesInputScreen(
     sealedActivity: SealedLightActivity,
     private val title: String,
@@ -98,7 +99,7 @@ class MinutesInputScreen(
                     Numpad(onDigit = ::append, onErase = ::erase)
                 }
                 LightText(
-                    text = if (invalid) "$MIN_MINUTES–$MAX_MINUTES minutes" else "",
+                    text = if (invalid) "at least $MIN_MINUTES minute" else "",
                     variant = LightTextVariant.Detail,
                     align = TextAlign.Center,
                     modifier = Modifier

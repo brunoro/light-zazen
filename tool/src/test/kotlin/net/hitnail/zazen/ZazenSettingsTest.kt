@@ -42,11 +42,11 @@ class ZazenSettingsTest {
     }
 
     @Test
-    fun parseMinutesAcceptsRange() {
+    fun parseMinutesRequiresAtLeastOneMinute() {
         assertEquals(1, parseMinutes("1"))
         assertEquals(180, parseMinutes(" 180 "))
+        assertEquals(999, parseMinutes("999"))
         assertNull(parseMinutes("0"))
-        assertNull(parseMinutes("181"))
         assertNull(parseMinutes("ten"))
         assertNull(parseMinutes(""))
     }

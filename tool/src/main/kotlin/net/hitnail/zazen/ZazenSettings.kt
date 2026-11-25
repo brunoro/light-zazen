@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 const val MIN_MINUTES = 1
-const val MAX_MINUTES = 180
 
 /** A preset length in minutes, or `null` for the user's custom length. */
 enum class SettleMode(val minutes: Int?) { Skip(0), Two(2), Custom(null) }
@@ -35,9 +34,9 @@ data class ZazenSettings(
     val zazenMinutes: Int get() = zazenMode.minutes ?: zazenCustomMinutes
 }
 
-/** Whole minutes in [MIN_MINUTES]..[MAX_MINUTES], or `null` for anything else. */
+/** Whole minutes of at least [MIN_MINUTES], or `null` for anything else. */
 fun parseMinutes(text: CharSequence): Int? =
-    text.trim().toString().toIntOrNull()?.takeIf { it in MIN_MINUTES..MAX_MINUTES }
+    text.trim().toString().toIntOrNull()?.takeIf { it >= MIN_MINUTES }
 
 internal fun settleModeFromPreferences(modeName: String?, legacySkip: Boolean?): SettleMode =
     if (legacySkip == true) SettleMode.Skip else
