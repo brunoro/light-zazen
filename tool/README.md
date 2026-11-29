@@ -28,4 +28,14 @@ adb shell monkey -p net.hitnail.zazen -c android.intent.category.LAUNCHER 1
 
 ## Planned work
 
+### Restore alarm-volume bells after an upstream SDK fix
+
+Zazen uses `LightAudioUsage.Music` with `LightAudioPlayback.Detached` for now. Light's submission builder uses its own SDK, not this repository's local SDK changes. In [Light SDK 0.2.12](https://github.com/lightphone/light-sdk/blob/v0.2.12/sdk/client/src/main/kotlin/com/thelightphone/sdk/audio/SdkExoPlayer.kt), both player creation and queue-item usage changes enable Media3's automatic audio focus unconditionally. An `Alarm` player therefore builds successfully but fails at runtime: Media3 throws `IllegalArgumentException` because automatic focus is only available for media and game usage.
+
+For the upstream PR, use local commit [`36b4040`](https://github.com/brunoro/light-zazen/commit/36b40405afda6da29749a1836dde638261f82c9b) as a reference. Adapt its focus rule to both `setAudioAttributes` calls in upstream `SdkExoPlayer.kt`: enable automatic focus for `Music` and `Speech`, disable it for `Alarm` and `VoiceCall`, and preserve the audio attributes for every usage. Verify that attached and detached `Alarm` players start without an exception, that a queue can switch from a `Music` item back to the player's `Alarm` usage, and that media playback still requests focus.
+
+Once Light's submission builder uses a release with the fix, switch Zazen's player back to `LightAudioUsage.Alarm`. Before resubmitting, verify on a locked Light Phone that both bells can be heard with media volume muted and alarm volume up.
+
+### Bell synthesis
+
 [Explore synthesized zazen bell sounds](../docs/tasks/001-synthesize-zazen-bell/TASK.md).

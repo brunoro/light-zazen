@@ -36,7 +36,7 @@ This section zooms in on the components and their relationships:
 │       ▼                                                         │
 │  DefaultLightAudio : LightAudio                                 │
 │      wraps SealedLightActivity                                  │
-│       │  .newPlayer(usage, playback)                            │
+│       │  .newPlayer(spec)                                        │
 │       │                                                         │
 │       ├── checks ──▶ CAPABILITY_DETACHED_AUDIO marker           │
 │       ├── opens ───▶ DetachedSessionState                       │

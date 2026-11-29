@@ -10,6 +10,8 @@ A zazen timer for the Light Phone III, built with the [Light SDK](https://github
 4. After settling, a start bell — the Big Bell or Sodo Bell, chosen at random — marks the start of zazen, and the countdown begins at it.
 5. The Medium Bell marks the end of zazen.
 
+The bells use **media volume**, not alarm volume. Turn up media volume before starting if you want to hear them. The timer plays a silent track between bells, so other media playback may be interrupted during a sit.
+
 Custom durations display a `custom:` label above the value. Sessions continue while the phone is locked.
 
 ## Build and run

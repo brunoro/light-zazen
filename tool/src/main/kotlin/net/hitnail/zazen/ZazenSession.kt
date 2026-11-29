@@ -12,6 +12,7 @@ import com.thelightphone.sdk.audio.LightAudioPlayer
 import com.thelightphone.sdk.audio.LightAudioSource
 import com.thelightphone.sdk.audio.LightAudioUsage
 import com.thelightphone.sdk.audio.LightMediaMetadata
+import com.thelightphone.sdk.audio.LightPlayerSpec
 import java.io.File
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
@@ -79,7 +80,9 @@ object ZazenSession {
         )
         val session = Session(
             plan = plan,
-            player = DefaultLightAudio(sealedActivity).newPlayer(LightAudioUsage.Alarm, LightAudioPlayback.Detached),
+            player = DefaultLightAudio(sealedActivity).newPlayer(
+                LightPlayerSpec(usage = LightAudioUsage.Music, playback = LightAudioPlayback.Detached),
+            ),
             vibrator = if (settings.alert.vibration) sealedActivity.vibrator else null,
         )
         current = session

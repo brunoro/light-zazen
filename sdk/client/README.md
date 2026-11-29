@@ -176,7 +176,7 @@ capabilities = ["detached-audio"]
 Wait for its controller before deciding whether the session is fresh:
 
 ```kotlin
-val player = audio.newPlayer(playback = LightAudioPlayback.Detached)
+val player = audio.newPlayer(LightPlayerSpec(playback = LightAudioPlayback.Detached))
 if (player.awaitReady() && player.currentMediaItemIndex.value == NO_MEDIA_ITEM) {
     player.setMediaQueue(items)
 }

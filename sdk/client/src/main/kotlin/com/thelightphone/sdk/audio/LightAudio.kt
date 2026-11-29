@@ -4,12 +4,15 @@ import android.content.Context
 import android.media.AudioManager
 import com.thelightphone.sdk.SealedLightActivity
 
+/** Configures a player's audio usage and whether playback outlives the tool screen. */
+data class LightPlayerSpec(
+    val usage: LightAudioUsage = LightAudioUsage.Music,
+    val playback: LightAudioPlayback = LightAudioPlayback.Attached,
+)
+
 interface LightAudio {
     val capabilities: AudioCapabilities
-    fun newPlayer(
-        usage: LightAudioUsage = LightAudioUsage.Music,
-        playback: LightAudioPlayback = LightAudioPlayback.Attached,
-    ): LightAudioPlayer
+    fun newPlayer(spec: LightPlayerSpec = LightPlayerSpec()): LightAudioPlayer
     fun newRecorder(cfg: RecorderConfig = RecorderConfig()): LightAudioRecorder
     fun newCapture(cfg: CaptureConfig = CaptureConfig()): LightAudioCapture
     fun newVoice(
@@ -28,15 +31,13 @@ value class DefaultLightAudio(
         get() = sealedActivity.activity.readAudioCapabilities()
 
     /**
-     * Create a player that requests audio focus appropriate for [usage].
+     * Create a player using the audio usage and playback mode in [spec].
      *
      * Only one [LightAudioPlayback.Detached] player handle may exist in the
      * process at a time.
      */
-    override fun newPlayer(
-        usage: LightAudioUsage,
-        playback: LightAudioPlayback,
-    ): LightAudioPlayer {
+    override fun newPlayer(spec: LightPlayerSpec): LightAudioPlayer {
+        val (usage, playback) = spec
         if (playback == LightAudioPlayback.Attached) {
             return LightAudioPlayer(sealedActivity.activity, usage, playback)
         }
