@@ -66,9 +66,9 @@ object ZazenSession {
     fun start(sealedActivity: SealedLightActivity, context: SealedLightContext, settings: ZazenSettings) {
         if (_state.value != SessionState.Idle) return
         val startBell = if (Random.nextBoolean()) {
-            Bell(BIG_BELL_ASSET, BuildConfig.BIG_BELL_MS)
+            Bell(BIG_BELL_ASSET, BuildConfig.BIG_BELL_MS, BuildConfig.BIG_BELL_AMPLITUDES.toList())
         } else {
-            Bell(SODO_BELL_ASSET, BuildConfig.SODO_BELL_MS)
+            Bell(SODO_BELL_ASSET, BuildConfig.SODO_BELL_MS, BuildConfig.SODO_BELL_AMPLITUDES.toList())
         }
         val plan = buildSessionPlan(
             settleMinutes = settings.settleMinutes,
@@ -76,7 +76,7 @@ object ZazenSession {
             skipSettle = settings.skipSettle,
             alert = settings.alert,
             startBell = startBell,
-            endBell = Bell(MEDIUM_BELL_ASSET, BuildConfig.MEDIUM_BELL_MS),
+            endBell = Bell(MEDIUM_BELL_ASSET, BuildConfig.MEDIUM_BELL_MS, BuildConfig.MEDIUM_BELL_AMPLITUDES.toList()),
         )
         val session = Session(
             plan = plan,
@@ -125,8 +125,9 @@ object ZazenSession {
                     .filter { it in plan.segments.indices }
                     .distinctUntilChanged()
                     .collect { index ->
-                        if (plan.segments[index].strike) {
-                            session.vibrator?.vibrate(bellWaveform, LightVibrationUsage.Alarm)
+                        val vibration = plan.segments[index].vibration
+                        if (vibration != null) {
+                            session.vibrator?.vibrate(vibrationWaveform(vibration), LightVibrationUsage.Alarm)
                         }
                     }
             }

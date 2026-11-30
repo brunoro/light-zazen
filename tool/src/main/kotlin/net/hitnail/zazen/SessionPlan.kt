@@ -11,8 +11,8 @@ sealed interface Clip {
     data class Silence(override val durationMs: Long) : Clip
 }
 
-/** One audio queue item. [strike] marks a bell that also vibrates. */
-data class Segment(val phase: Phase, val clip: Clip, val strike: Boolean = false)
+/** One audio queue item. [vibration] marks a bell that also vibrates, with its amplitude envelope. */
+data class Segment(val phase: Phase, val clip: Clip, val vibration: List<Int>? = null)
 
 data class Progress(
     val phase: Phase,
@@ -20,8 +20,8 @@ data class Progress(
     val remainingMs: Long,
 )
 
-/** A bell asset and its duration, used to mark the start or end of a session. */
-data class Bell(val assetPath: String, val durationMs: Long)
+/** A bell asset, its duration, and its vibration amplitude envelope (0–255). */
+data class Bell(val assetPath: String, val durationMs: Long, val amplitudes: List<Int>)
 
 /**
  * A whole session as one audio queue, so playback keeps time while the phone
@@ -57,9 +57,9 @@ fun buildSessionPlan(
     require(endBell.durationMs > 0L) { "End bell must have a duration" }
 
     fun bell(phase: Phase, bell: Bell): List<Segment> = if (alert.sound) {
-        listOf(Segment(phase, Clip.Bell(bell.durationMs, bell.assetPath), strike = true))
+        listOf(Segment(phase, Clip.Bell(bell.durationMs, bell.assetPath), vibration = bell.amplitudes))
     } else {
-        listOf(Segment(phase, Clip.Silence(bell.durationMs), strike = true))
+        listOf(Segment(phase, Clip.Silence(bell.durationMs), vibration = bell.amplitudes))
     }
 
     fun silence(phase: Phase, totalMs: Long): List<Segment> = buildList {

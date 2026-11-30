@@ -17,8 +17,8 @@ class SessionPlanTest {
         zazenMinutes = zazen,
         skipSettle = skip,
         alert = alert,
-        startBell = Bell("audio/start.mp3", startBellMs),
-        endBell = Bell("audio/end.mp3", endBellMs),
+        startBell = Bell("audio/start.mp3", startBellMs, listOf(255, 128, 64)),
+        endBell = Bell("audio/end.mp3", endBellMs, listOf(255)),
     )
 
     @Test
@@ -28,9 +28,9 @@ class SessionPlanTest {
         assertEquals(
             listOf(
                 Segment(Phase.Settle, Clip.Silence(60_000L)),
-                Segment(Phase.Zazen, Clip.Bell(10_000L, "audio/start.mp3"), strike = true),
+                Segment(Phase.Zazen, Clip.Bell(10_000L, "audio/start.mp3"), vibration = listOf(255, 128, 64)),
                 Segment(Phase.Zazen, Clip.Silence(50_000L)),
-                Segment(Phase.ClosingBell, Clip.Bell(5_000L, "audio/end.mp3"), strike = true),
+                Segment(Phase.ClosingBell, Clip.Bell(5_000L, "audio/end.mp3"), vibration = listOf(255)),
             ),
             segments,
         )
@@ -43,9 +43,9 @@ class SessionPlanTest {
         assertEquals(
             listOf(
                 Segment(Phase.Settle, Clip.Silence(60_000L)),
-                Segment(Phase.Zazen, Clip.Silence(10_000L), strike = true),
+                Segment(Phase.Zazen, Clip.Silence(10_000L), vibration = listOf(255, 128, 64)),
                 Segment(Phase.Zazen, Clip.Silence(50_000L)),
-                Segment(Phase.ClosingBell, Clip.Silence(5_000L), strike = true),
+                Segment(Phase.ClosingBell, Clip.Silence(5_000L), vibration = listOf(255)),
             ),
             segments,
         )

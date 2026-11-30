@@ -2,8 +2,10 @@ import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.security.MessageDigest
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
+import java.util.HexFormat
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import javax.net.ssl.SSLContext
@@ -15,7 +17,7 @@ import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.TaskAction
 import java.io.File
 
-// === Build-time bell durations ===
+// === Build-time bell metadata ===
 
 private val LAYER1_BITRATES_KBPS = intArrayOf(0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448)
 private val LAYER2_BITRATES_KBPS = intArrayOf(0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384)
@@ -111,6 +113,76 @@ private fun skipId3v2(bytes: ByteArray): Int {
     return 10 + size
 }
 
+private val ENVELOPE_SAMPLE_RATE = 22_050
+private val ENVELOPE_WINDOW_MS = 50L
+
+/** Use the checked-in pattern when present; decode and save one only when it's missing. */
+private fun bellEnvelope(mp3: File): IntArray {
+    val pattern = mp3.resolveSibling("${mp3.nameWithoutExtension}.vibration.txt")
+    val digest = MessageDigest.getInstance("SHA-256").digest(mp3.readBytes())
+    val fingerprint = "sha256:${HexFormat.of().formatHex(digest)}"
+    if (!pattern.exists()) {
+        val amplitudes = mp3Envelope(mp3)
+        val samples = amplitudes.toList().chunked(24).joinToString("\n") { it.joinToString(" ") }
+        pattern.writeText("$fingerprint\n$samples\n")
+        return amplitudes
+    }
+
+    val lines = pattern.readLines()
+    if (lines.firstOrNull() != fingerprint) {
+        throw GradleException("${pattern.name} does not match ${mp3.name}; delete it and rebuild with ffmpeg to regenerate it.")
+    }
+    val samples = lines.drop(1).joinToString(" ").trim().split(Regex("\\s+"))
+    return IntArray(samples.size) { index ->
+        samples[index].toIntOrNull()?.takeIf { it in 0..255 }
+            ?: throw GradleException("Invalid vibration amplitude in ${pattern.name}; delete it and rebuild with ffmpeg.")
+    }
+}
+
+/**
+ * Peak amplitude envelope (0–255) of an MP3, one value per [ENVELOPE_WINDOW_MS],
+ * so the bell vibration follows the recording instead of a hardcoded shape.
+ */
+private fun mp3Envelope(file: File): IntArray {
+    val process = try {
+        ProcessBuilder(
+            "ffmpeg", "-nostdin", "-v", "error", "-i", file.absolutePath,
+            "-ac", "1", "-ar", ENVELOPE_SAMPLE_RATE.toString(), "-f", "s16le", "-",
+        ).redirectError(ProcessBuilder.Redirect.INHERIT).start()
+    } catch (e: java.io.IOException) {
+        throw GradleException("Could not start ffmpeg to generate the vibration pattern for ${file.name}; make sure ffmpeg is on PATH.", e)
+    }
+    val pcm = process.inputStream.use { it.readBytes() }
+    val exit = process.waitFor()
+    if (exit != 0 || pcm.isEmpty()) {
+        throw GradleException("ffmpeg did not produce a vibration pattern for ${file.name} (exit $exit).")
+    }
+
+    val windowSamples = (ENVELOPE_SAMPLE_RATE * ENVELOPE_WINDOW_MS / 1000L).toInt()
+    val sampleCount = pcm.size / 2
+    val peaks = mutableListOf<Int>()
+    var maxPeak = 0
+    var offset = 0
+    while (offset < sampleCount) {
+        val end = minOf(offset + windowSamples, sampleCount)
+        var windowPeak = 0
+        for (i in offset until end) {
+            val lo = pcm[2 * i].toInt() and 0xFF
+            val hi = pcm[2 * i + 1].toInt()
+            val sample = (hi shl 8) or lo
+            val abs = if (sample < 0) -sample else sample
+            if (abs > windowPeak) windowPeak = abs
+        }
+        peaks += windowPeak
+        if (windowPeak > maxPeak) maxPeak = windowPeak
+        offset = end
+    }
+    if (maxPeak == 0) return IntArray(peaks.size)
+    return IntArray(peaks.size) { idx -> (peaks[idx] * 255 / maxPeak).coerceIn(0, 255) }
+}
+
+private fun IntArray.toJavaArrayLiteral(): String = joinToString(prefix = "{", postfix = "}") { it.toString() }
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -140,14 +212,15 @@ android {
 
         manifestPlaceholders["sdkVersion"] = property("sdkVersion") as String
 
-        // Bell durations are derived from the MP3 assets at build time rather
-        // than hardcoded, so swapping a recording updates the timing automatically.
+        // Derive durations from the MP3s; use the accompanying vibration
+        // patterns so the submission builder doesn't need ffmpeg.
         file("src/main/assets/audio")
             .listFiles { f -> f.isFile && f.extension == "mp3" }
             ?.sortedBy { it.name }
             ?.forEach { f ->
                 val name = f.nameWithoutExtension.replace('-', '_').uppercase()
                 buildConfigField("long", "${name}_MS", "${mp3DurationMs(f)}L")
+                buildConfigField("int[]", "${name}_AMPLITUDES", bellEnvelope(f).toJavaArrayLiteral())
             }
     }
 

@@ -16,7 +16,11 @@ The start bell is `big-bell.mp3` or `sodo-bell.mp3` (chosen at random), and the 
 
 ## Vibration
 
-Uses the upstream Light SDK 0.2.4 `sealedActivity.vibrator` API with bell-shaped waveforms and `LightVibrationUsage.Alarm` for timer alerts, including while the screen is off.
+Each bell has its own vibration pattern, derived from the recording's peak amplitude in successive 50 ms windows. The pattern is played with `sealedActivity.vibrator` and `LightVibrationUsage.Alarm`, including in vibration-only mode.
+
+The `*.vibration.txt` files in [`src/main/assets/audio/`](src/main/assets/audio/) travel with the MP3s, so normal builds and Light submissions don't need `ffmpeg`. Each pattern starts with the MP3's SHA-256 fingerprint so an old pattern can't silently be reused with a new recording.
+
+When replacing an MP3, delete its old `*.vibration.txt` file. With `ffmpeg` on `PATH`, run `./gradlew :tool:generateDebugBuildConfig` from the repo root. The build generates only missing patterns. Check in the new pattern alongside the recording.
 
 ## Build and install (LP3)
 

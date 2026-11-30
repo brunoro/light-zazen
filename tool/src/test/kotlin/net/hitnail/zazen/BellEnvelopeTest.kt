@@ -2,27 +2,22 @@ package net.hitnail.zazen
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class BellEnvelopeTest {
     @Test
-    fun waveformSpansFiveSeconds() {
-        assertEquals(5_000L, bellWaveform.duration.inWholeMilliseconds)
+    fun waveformFollowsAmplitudes() {
+        val waveform = vibrationWaveform(listOf(255, 128, 0))
+
+        assertEquals(3, waveform.durations.size)
+        assertEquals(150L, waveform.duration.inWholeMilliseconds)
+        assertEquals(50L, waveform.durations[0].inWholeMilliseconds)
+        assertEquals(listOf(255, 128, 0), waveform.amplitudes.map { it.value })
     }
 
     @Test
-    fun waveformStrikesHardThenNeverRises() {
-        val amplitudes = bellWaveform.amplitudes.map { it.value }
+    fun waveformClampsAmplitudesToByteRange() {
+        val waveform = vibrationWaveform(listOf(300, -5, 200))
 
-        assertEquals(255, amplitudes.first())
-        assertTrue(amplitudes.zipWithNext().all { (a, b) -> b <= a })
-        assertTrue(amplitudes.last() < 10)
-    }
-
-    @Test
-    fun amplitudeInterpolatesBetweenKeyframes() {
-        assertEquals(255, bellAmplitudeAt(50L))
-        assertEquals(120, bellAmplitudeAt(1_150L))
-        assertEquals(0, bellAmplitudeAt(6_000L))
+        assertEquals(listOf(255, 0, 200), waveform.amplitudes.map { it.value })
     }
 }
